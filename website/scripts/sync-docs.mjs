@@ -85,6 +85,66 @@ const pages = () => [
   { from: 'CHANGELOG.md', to: 'reference/changelog' },
 ];
 
+// ------------------------------------------------------------------------------------ further reading
+
+// Posts on the maintainer's blog that explain a page's topic in more depth, added to the site's page as a
+// "Further reading" section. Kept here, not in the repo's docs, because the docs also ship inside every
+// app made with create-bareship. Keys are page addresses (`to`, or the path under website/content/).
+const BLOG = 'https://www.praveensingh.co.in/blog';
+const POSTS = {
+  intro: [
+    'introducing-bareship',
+    'Bareship: an offline-first React Native template for teams and AI agents',
+  ],
+  eslint: [
+    'bareship-architecture-eslint-enforces',
+    "Code review shouldn't catch import rules: a React Native architecture ESLint enforces",
+  ],
+  queue: [
+    'bareship-offline-write-queue',
+    'An offline write queue for React Native, and the two reader questions that changed it',
+  ],
+  supply: [
+    'bareship-supply-chain-pnpm',
+    "A React Native template that won't install a package younger than three days",
+  ],
+  uploads: [
+    'bareship-offline-photo-uploads',
+    'Photo uploads that survive airplane mode: offline uploads in React Native',
+  ],
+  dataLayer: [
+    'offline-first-react-native-data-layer',
+    'Designing the offline-first data layer for a new React Native app: outbox, conflicts and photos',
+  ],
+  agents: [
+    'coding-agents-drive-the-simulator',
+    'Giving your coding agent eyes on a React Native app: Argent vs agent-device, measured',
+  ],
+};
+const READING = {
+  'start-here/introduction': ['intro'],
+  'start-here/how-to-choose': ['intro'],
+  'build/architecture': ['eslint'],
+  'build/project-rules': ['eslint'],
+  'build/offline': ['queue', 'dataLayer'],
+  'build/uploads': ['uploads', 'queue'],
+  'build/ai-agents': ['agents'],
+  'reference/decisions/0003-package-manager-and-supply-chain': ['supply'],
+  'reference/decisions/0005-architecture-and-boundaries': ['eslint'],
+  'reference/decisions/0006-state-data-and-offline': ['dataLayer', 'queue'],
+};
+
+/** The "Further reading" section for a page, or '' when it has none. */
+function furtherReading(to) {
+  const keys = READING[to];
+  if (!keys) return '';
+  const items = keys.map(key => {
+    const [slug, title] = POSTS[key];
+    return `- [${title}](${BLOG}/${slug})`;
+  });
+  return `\n## Further reading\n\nOn the maintainer's blog:\n\n${items.join('\n')}\n`;
+}
+
 // ------------------------------------------------------------------------------------------- markdown
 
 /** Splits markdown into lines, marking which are inside fenced code blocks. */
@@ -213,7 +273,7 @@ function build() {
       ...(page.adr ? { sidebar: { label: title.replace(/^(\d{4})\. /, '$1 · ') } } : {}),
       ...(page.label ? { sidebar: { label: page.label } } : {}),
     };
-    written.set(`${page.to}.md`, frontmatter(fields) + body + '\n');
+    written.set(`${page.to}.md`, frontmatter(fields) + body + '\n' + furtherReading(page.to));
   }
 
   // Pages written for the site: copied as they are, with an edit link to their source.
@@ -234,7 +294,7 @@ function build() {
         `---\neditUrl: ${JSON.stringify(`${GITHUB}/edit/main/${repoPath}`)}\n`,
       );
     }
-    written.set(target, content);
+    written.set(target, content.trimEnd() + '\n' + furtherReading(target.replace(/\.mdx?$/, '')));
   }
 
   // Write what changed, and remove pages whose source is gone.
@@ -246,6 +306,9 @@ function build() {
     writeFileSync(path, content);
   }
   for (const target of existing) if (!written.has(target)) rmSync(join(OUT, target));
+  for (const to of Object.keys(READING))
+    if (![`${to}.md`, `${to}.mdx`].some(target => written.has(target)))
+      throw new Error(`Further reading for ${to}, which is not a page`);
   return written.size;
 }
 

@@ -3,7 +3,10 @@
   "version": "0.5.0",
   "description": "Create a production-ready, offline-first bare React Native app in one command: npx create-bareship Acme.",
   "license": "MIT",
-  "author": "Praveen Singh",
+  "author": {
+    "name": "Praveen Singh",
+    "url": "https://www.praveensingh.co.in"
+  },
   "type": "module",
   "bin": {
     "create-bareship": "bin/create-bareship.mjs"
