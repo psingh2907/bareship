@@ -5,7 +5,7 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 
 <Default><slot /></Default>
 <p class="maker">
-  Made by <a href="https://www.praveensingh.co.in" rel="author">Praveen Singh</a>, Senior React Native engineer
+  Made by <a href="https://www.praveensingh.co.in" rel="author"><img src="/praveensingh.svg" alt="" width="16" height="16" />Praveen Singh</a>, Senior React Native engineer
 </p>
 
 <style>
@@ -17,6 +17,15 @@ import Default from '@astrojs/starlight/components/Footer.astro';
   }
   .maker a {
     color: var(--sl-color-gray-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    vertical-align: bottom;
+  }
+  /* a hairline, so the dark tile still reads on the dark theme */
+  .maker img {
+    border-radius: 22.5%;
+    box-shadow: 0 0 0 1px var(--sl-color-gray-5);
   }
   .maker a:hover {
     color: var(--sl-color-white);
