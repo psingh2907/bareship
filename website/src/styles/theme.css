@@ -109,3 +109,34 @@
   background: var(--sl-color-accent-low);
   text-align: center;
 }
+
+/* Pages without a sidebar (the home page) have no menu button on narrow screens, and Starlight hides the
+   GitHub and npm links and the theme picker there, expecting the menu to hold them. Show them in the header
+   instead, without the divider. On the narrowest phones npm is left out, so the site name isn't cut off. */
+@media (max-width: 49.99rem) {
+  :root:not([data-has-sidebar]) .header > .right-group,
+  :root:not([data-has-sidebar]) .header .social-icons {
+    display: flex;
+    gap: 0.5rem;
+  }
+  :root:not([data-has-sidebar]) .header .social-icons::after {
+    display: none;
+  }
+}
+@media (max-width: 26rem) {
+  :root:not([data-has-sidebar]) .header .social-icons a[href*='npmjs.com'] {
+    display: none;
+  }
+}
+
+/* A question that wraps onto a second line lines up with its first line, not with the arrow. */
+.sl-markdown-content summary:not(:where(.not-content *)) {
+  padding-inline-start: calc(0.5rem + 1.1875rem);
+  text-indent: -1.1875rem;
+}
+
+/* The home page is not a docs page: no "Edit page" link or "Last updated" line at its foot. The date still
+   goes into the sitemap. */
+:root[data-has-hero] footer .meta {
+  display: none;
+}
