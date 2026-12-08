@@ -22,6 +22,7 @@ import {
   watch,
   writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -248,27 +249,40 @@ const DESCRIPTIONS = {
 
 // ----------------------------------------------------------------------------------------------- dates
 
-// Vercel clones the repo shallowly, which would date every file to the newest commit. Fetch the full history
-// once; if that fails, pages go out without dates rather than with wrong ones.
-const gitDates = (() => {
-  const git = args => spawnSync('git', args, { cwd: REPO, encoding: 'utf8' });
-  if (git(['rev-parse', '--is-shallow-repository']).stdout.trim() === 'true') {
-    git(['fetch', '--unshallow', '--quiet']);
-    if (git(['rev-parse', '--is-shallow-repository']).stdout.trim() !== 'false') {
-      console.warn('sync-docs: shallow clone, so pages have no last-updated dates');
-      return false;
-    }
+// Pages are dated from git. A build can have less history than that needs: Vercel may clone shallowly (which
+// would date every file to the newest commit) or build without a usable .git. Then the full history of the
+// public repo is cloned into a temp folder (a few MB) and read there, at the commit being built. If that
+// fails too, pages go out without dates rather than with wrong ones.
+const history = (() => {
+  const git = (args, cwd = REPO) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const shallow = () => git(['rev-parse', '--is-shallow-repository']).stdout.trim();
+  if (shallow() === 'true') git(['fetch', '--unshallow', '--quiet']);
+  if (shallow() === 'false') return { args: [], rev: 'HEAD' };
+
+  const dir = join(tmpdir(), 'bareship-history.git');
+  const fetched = existsSync(dir)
+    ? git(['--git-dir', dir, 'fetch', '--quiet', 'origin', '+refs/heads/*:refs/heads/*'], tmpdir())
+    : git(['clone', '--bare', '--quiet', `${GITHUB}.git`, dir], tmpdir());
+  if (fetched.status !== 0) {
+    console.warn(`sync-docs: no git history (${fetched.stderr.trim()}), so pages have no dates`);
+    return null;
   }
-  return true;
+  // The commit being built when Vercel names it and the clone has it (not a fork's preview), else main.
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+  const known =
+    sha && git(['--git-dir', dir, 'cat-file', '-e', `${sha}^{commit}`], tmpdir()).status === 0;
+  console.log(`sync-docs: dating pages from ${GITHUB} at ${known ? sha.slice(0, 7) : 'main'}`);
+  return { args: ['--git-dir', dir], rev: known ? sha : 'HEAD', cwd: tmpdir() };
 })();
 
 /** When a repo file was first added and last changed (YYYY-MM-DD), from git, or {} without history. */
 function dates(repoPath) {
-  if (!gitDates) return {};
-  const log = spawnSync('git', ['log', '--follow', '--format=%cs', '--', repoPath], {
-    cwd: REPO,
-    encoding: 'utf8',
-  });
+  if (!history) return {};
+  const log = spawnSync(
+    'git',
+    [...history.args, 'log', '--follow', '--format=%cs', history.rev, '--', repoPath],
+    { cwd: history.cwd ?? REPO, encoding: 'utf8' },
+  );
   const all = log.stdout.trim().split('\n').filter(Boolean);
   if (log.status !== 0 || !all.length) return {};
   return { published: all.at(-1), updated: all[0] };
