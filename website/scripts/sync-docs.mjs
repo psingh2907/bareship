@@ -11,7 +11,7 @@
  *   node scripts/sync-docs.mjs                 once (pnpm build runs it before `astro build`)
  *   node scripts/sync-docs.mjs --dev [args]    keep pages in sync while `astro dev [args]` runs (pnpm dev)
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -195,10 +195,16 @@ function rewriteLinks(markdown, sourceFile, resolve) {
     .join('\n');
 }
 
+/** The page's first prose paragraph as plain text, or '' when it has none. Lines that continue a list item
+ * (indented under it) are part of the list, not a paragraph. */
 function firstParagraph(markdown) {
   const paragraph = [];
+  let inList = false;
   for (const { text, code } of lines(markdown)) {
-    if (code || /^(#|\||[-*+]\s|>|\d+\.\s|<)/.test(text.trim())) {
+    const listItem = /^\s*([-*+]|\d+\.)\s/.test(text);
+    if (listItem) inList = true;
+    else if (text.trim() && !/^\s/.test(text)) inList = false;
+    if (code || listItem || inList || /^(#|\||>|<)/.test(text.trim())) {
       if (paragraph.length) break;
       continue;
     }
@@ -208,23 +214,77 @@ function firstParagraph(markdown) {
     }
     paragraph.push(text.trim());
   }
-  const plain = paragraph
+  return paragraph
     .join(' ')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/[`*_]/g, '');
-  if (plain.length <= 160) return plain;
-  return `${plain.slice(0, 157).replace(/\s+\S*$/, '')}…`;
+}
+
+/** Shortens a description to fit search results (~160 characters): whole sentences when they fit, else
+ * whole words. */
+function shorten(text) {
+  if (text.length <= 160) return text;
+  const sentences = text.slice(0, 160).match(/^.*[.!?](?=\s)/)?.[0];
+  if (sentences && sentences.length >= 80) return sentences;
+  return `${text.slice(0, 157).replace(/\s+\S*$/, '')}…`;
+}
+
+// Descriptions for repo docs whose first paragraph doesn't describe the page (AGENTS.md sections, ADRs with
+// no Context section).
+const DESCRIPTIONS = {
+  'build/styling':
+    'How screens are styled in Bareship: Unistyles 3 theme tokens with the React Compiler, light and dark themes, and dynamic styles for props and state.',
+  'build/testing':
+    'How Bareship apps are tested: Jest and React Native Testing Library 14, async render and events, and the mock backend tests and dev builds share.',
+  'build/project-rules':
+    "Bareship's AGENTS.md: the commands, architecture rules, offline patterns and conventions that AI coding agents and new contributors follow.",
+  'reference/decisions/0009-forms-and-i18n':
+    'Why Bareship uses react-hook-form with Zod for forms, and i18next with typed keys, plurals and right-to-left support for translations.',
+  'reference/decisions/0011-developer-tooling':
+    'The developer tooling Bareship chose: React Native DevTools, ESLint 9 and Prettier, Conventional Commits, AGENTS.md, Claude skills and generators.',
+  'reference/decisions/0012-testing-and-delivery':
+    'How Bareship tests and ships: Jest and React Native Testing Library, MSW mocks, Maestro end-to-end flows, GitHub Actions and fastlane.',
+};
+
+// ----------------------------------------------------------------------------------------------- dates
+
+// Vercel clones the repo shallowly, which would date every file to the newest commit. Fetch the full history
+// once; if that fails, pages go out without dates rather than with wrong ones.
+const gitDates = (() => {
+  const git = args => spawnSync('git', args, { cwd: REPO, encoding: 'utf8' });
+  if (git(['rev-parse', '--is-shallow-repository']).stdout.trim() === 'true') {
+    git(['fetch', '--unshallow', '--quiet']);
+    if (git(['rev-parse', '--is-shallow-repository']).stdout.trim() !== 'false') {
+      console.warn('sync-docs: shallow clone, so pages have no last-updated dates');
+      return false;
+    }
+  }
+  return true;
+})();
+
+/** When a repo file was first added and last changed (YYYY-MM-DD), from git, or {} without history. */
+function dates(repoPath) {
+  if (!gitDates) return {};
+  const log = spawnSync('git', ['log', '--follow', '--format=%cs', '--', repoPath], {
+    cwd: REPO,
+    encoding: 'utf8',
+  });
+  const all = log.stdout.trim().split('\n').filter(Boolean);
+  if (log.status !== 0 || !all.length) return {};
+  return { published: all.at(-1), updated: all[0] };
 }
 
 function frontmatter(fields) {
   const yaml = Object.entries(fields)
     .filter(([, value]) => value !== undefined && value !== '')
     .map(([key, value]) =>
-      typeof value === 'object'
-        ? `${key}:\n${Object.entries(value)
-            .map(([inner, innerValue]) => `  ${inner}: ${JSON.stringify(innerValue)}`)
-            .join('\n')}`
-        : `${key}: ${JSON.stringify(value)}`,
+      value instanceof Date
+        ? `${key}: ${value.toISOString().slice(0, 10)}`
+        : typeof value === 'object'
+          ? `${key}:\n${Object.entries(value)
+              .map(([inner, innerValue]) => `  ${inner}: ${JSON.stringify(innerValue)}`)
+              .join('\n')}`
+          : `${key}: ${JSON.stringify(value)}`,
     )
     .join('\n');
   return `---\n${yaml}\n---\n\n`;
@@ -266,10 +326,15 @@ function build() {
     }
     if (!title) throw new Error(`${page.from} has no "# Title" and the page sets none`);
     body = rewriteLinks(body, page.from, resolve).trim();
+    const description = DESCRIPTIONS[page.to] ?? shorten(firstParagraph(body));
+    if (!description)
+      throw new Error(`${page.from} has no paragraph to describe it: add it to DESCRIPTIONS`);
+    const { published, updated } = dates(page.from);
     const fields = {
       title,
-      description: firstParagraph(body),
+      description,
       editUrl: `${GITHUB}/edit/main/${page.from}`,
+      ...(updated ? { lastUpdated: new Date(updated), published: new Date(published) } : {}),
       ...(page.adr ? { sidebar: { label: title.replace(/^(\d{4})\. /, '$1 · ') } } : {}),
       ...(page.label ? { sidebar: { label: page.label } } : {}),
     };
@@ -288,12 +353,13 @@ function build() {
       throw new Error(`website/content/${target} clashes with a synced page`);
     const repoPath = relative(REPO, file);
     let content = readFileSync(file, 'utf8');
-    if (!/^---\n[\s\S]*?\neditUrl:/.test(content)) {
-      content = content.replace(
-        /^---\n/,
-        `---\neditUrl: ${JSON.stringify(`${GITHUB}/edit/main/${repoPath}`)}\n`,
-      );
-    }
+    const added = [];
+    if (!/^---\n[\s\S]*?\neditUrl:/.test(content))
+      added.push(`editUrl: ${JSON.stringify(`${GITHUB}/edit/main/${repoPath}`)}`);
+    const { published, updated } = dates(repoPath);
+    if (updated && !/^---\n[\s\S]*?\nlastUpdated:/.test(content))
+      added.push(`lastUpdated: ${updated}`, `published: ${published}`);
+    if (added.length) content = content.replace(/^---\n/, `---\n${added.join('\n')}\n`);
     written.set(target, content.trimEnd() + '\n' + furtherReading(target.replace(/\.mdx?$/, '')));
   }
 
