@@ -44,6 +44,7 @@ const NOT_IN_APP = [
   /^\.github\/(labeler|release)\.yml$/, // the template repo's labels
   /^\.github\/workflows\/labeler\.yml$/,
   /^\.github\/workflows\/portfolio\.yml$/, // redeploys the maintainer's portfolio
+  /^\.github\/workflows\/indexnow\.yml$/, // tells search engines about the template's website
   /^website\//, // the template's website, not part of an app
   /^assets\/screenshots\//, // the README's screenshots
   /^assets\/brand\/concepts\//, // the logo concepts behind ADR 0019
