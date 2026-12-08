@@ -1,27 +1,60 @@
 ---
-// Starlight's <head> plus structured data: the project and site on every page, a TechArticle for each docs
-// page, and FAQPage on the home, FAQ and how-to-choose pages (src/seo.ts). Google Analytics (GA4) loads only on the live domain, so local dev
+// Starlight's <head> plus structured data: the project and site on every page, a TechArticle with its dates
+// and a breadcrumb trail for each docs page, and FAQPage on the home, FAQ and how-to-choose pages
+// (src/seo.ts). Google Analytics (GA4) loads only on the live domain, so local dev
 // and Vercel preview URLs don't send page views. The check runs in the browser: import.meta.env in this file
 // makes Astro re-read the repo's root tsconfig, which breaks the Vercel build.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import Default from '@astrojs/starlight/components/Head.astro';
+import ogPages from '../og-pages.json';
 import { faqPage, graph, ids, site, software, website } from '../seo';
 
 const { entry } = Astro.locals.starlightRoute;
 const url = new URL(Astro.url.pathname, site).toString();
 const isHome = entry.id === 'index' || entry.id === '';
 
-const nodes: object[] = [website, software];
-if (!isHome) {
+// The template's version, from the repo's package.json (the site builds from website/), as in Hero.astro.
+const { version } = JSON.parse(readFileSync(resolve(process.cwd(), '../package.json'), 'utf8'));
+const nodes: object[] = [website, { ...software, version }];
+// The 404 page is not an article.
+if (!isHome && entry.id !== '404') {
+  const date = (value: unknown) => (value instanceof Date ? value.toISOString().slice(0, 10) : undefined);
   nodes.push({
     '@type': 'TechArticle',
     '@id': `${url}#article`,
     headline: entry.data.title,
     description: entry.data.description,
     url,
+    image: ogPages.includes(entry.id) ? `${site}/og/${entry.id}.png` : `${site}/og.png`,
+    inLanguage: 'en',
     isPartOf: { '@id': ids.website },
     about: { '@id': ids.software },
     author: { '@id': ids.person },
-    ...(entry.data.lastUpdated instanceof Date && { dateModified: entry.data.lastUpdated.toISOString() }),
+    datePublished: date(entry.data.published),
+    dateModified: date(entry.data.lastUpdated),
+  });
+  // Home › section › page, so results show where a page sits instead of its address.
+  const sections: Record<string, [string, string]> = {
+    'start-here': ['Start here', '/start-here/introduction/'],
+    build: ['Build your app', '/build/architecture/'],
+    production: ['Production', '/production/going-live/'],
+    reference: ['Reference', '/reference/decisions/'],
+  };
+  const trail: [string, string][] = [['Bareship', '/']];
+  const section = sections[entry.id.split('/')[0]];
+  if (section) trail.push(section);
+  if (entry.id.startsWith('reference/decisions/')) trail.push(['Decisions', '/reference/decisions/']);
+  trail.push([entry.data.title, Astro.url.pathname]);
+  const crumbs = trail.filter(([, path], i) => trail.findLastIndex(([, p]) => p === path) === i);
+  nodes.push({
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map(([name, path], i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name,
+      item: new URL(path, site).toString(),
+    })),
   });
 }
 // Pages whose questions ("### Question" headings, or <details> on the home page) are marked up as FAQPage.

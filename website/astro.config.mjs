@@ -34,6 +34,8 @@ export default defineConfig({
           tag: 'link',
           attrs: { rel: 'alternate', type: 'text/markdown', href: '/llms.txt', title: 'llms.txt' },
         },
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
       ],
       description:
         'Bareship is a production-ready, offline-first bare React Native template for teams and AI agents.',

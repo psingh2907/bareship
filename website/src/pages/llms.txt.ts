@@ -13,6 +13,10 @@ const sections: Record<string, string> = {
 
 export const pageUrl = (id: string) => (id === 'index' ? `${site}/` : `${site}/${id}/`);
 
+/** Site-relative Markdown links (`](/build/offline/)`) made absolute, so they still work once the text is
+ * copied out of the site. */
+export const absoluteLinks = (markdown: string) => markdown.replace(/\]\(\//g, `](${site}/`);
+
 export const GET: APIRoute = async () => {
   const docs = (await getCollection('docs')).sort((a, b) => a.id.localeCompare(b.id));
   const text = [
@@ -25,6 +29,7 @@ export const GET: APIRoute = async () => {
     '- GitHub: https://github.com/psingh2907/bareship',
     '- Maintainer: Praveen Singh, https://www.praveensingh.co.in',
     `- Every page in full: ${site}/llms-full.txt`,
+    `- Any page as Markdown: add .md to its address, without the trailing slash (${site}/build/offline.md)`,
     '',
     ...Object.entries(sections).flatMap(([dir, label]) => [
       `## ${label}`,

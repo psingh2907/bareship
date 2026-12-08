@@ -8,7 +8,7 @@
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
     "dev": "node scripts/sync-docs.mjs --dev",
-    "build": "node scripts/sync-docs.mjs && astro build && node scripts/check-links.mjs",
+    "build": "node scripts/sync-docs.mjs && astro build && node scripts/sitemap-lastmod.mjs && node scripts/check-links.mjs",
     "preview": "astro preview",
     "check": "node scripts/sync-docs.mjs && astro check",
     "check-links": "node scripts/check-links.mjs"
