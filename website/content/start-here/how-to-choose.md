@@ -1,6 +1,6 @@
 ---
 title: How to choose a React Native template
-description: 'Eight questions to ask before you start from any React Native template: Expo or bare, offline writes, token storage, accounts, enforced rules, AI agents, releases and removing the demo.'
+description: 'Eight questions to ask before picking a React Native template: Expo or bare, offline writes, tokens, accounts, enforced rules, AI agents and releases.'
 ---
 
 A React Native template decides more about your app than any single library: how the native side is built,
