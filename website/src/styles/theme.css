@@ -76,28 +76,57 @@
   }
 }
 
-/* Home page: the three things that set the template apart, right under the hero. */
-.differences {
+/* Home page: create, run, build, right under the hero. */
+.workflow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: 1rem;
 }
-.differences a {
+.workflow > div {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.6rem;
+  margin: 0;
   padding: 1.25rem;
   border: 1px solid var(--sl-color-gray-5);
   border-radius: 0.75rem;
+  background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+}
+.workflow strong {
+  color: var(--sl-color-text-accent);
+  font-size: var(--sl-text-sm);
+}
+.workflow span {
+  flex-grow: 1;
   color: var(--sl-color-gray-2);
-  text-decoration: none;
 }
-.differences a:hover {
-  border-color: var(--sl-color-accent);
-}
-.differences strong {
+.workflow > div > code {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--sl-color-black);
   color: var(--sl-color-white);
-  font-size: var(--sl-text-lg);
+}
+
+/* Home page: the problem each feature row solves, above its heading. */
+.feature-text .problem {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: var(--sl-text-sm);
+  font-weight: 600;
+  color: var(--sl-color-text-accent);
+}
+
+/* Home page: recent releases beside the questions on wide screens, stacked on a phone. */
+.closing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem 3rem;
+  align-items: start;
+}
+.closing > div,
+.closing > div > :first-child {
+  margin-top: 0;
 }
 
 /* Home page: the closing ask for a GitHub star. */
@@ -139,4 +168,16 @@
    goes into the sitemap. */
 :root[data-has-hero] footer .meta {
   display: none;
+}
+
+/* Home page: the comparison keeps readable columns on a phone and scrolls sideways instead. */
+.compare {
+  overflow-x: auto;
+}
+.compare table {
+  min-width: 36rem;
+}
+.compare th:first-child,
+.compare td:first-child {
+  min-width: 10rem;
 }

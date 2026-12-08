@@ -1,0 +1,48 @@
+---
+// The home page's "Recent releases": the latest three versions from CHANGELOG.md, each linking to its section
+// of the changelog page, so visitors can see the template is maintained.
+import { formatDate, releases } from '../changelog';
+---
+
+<ol class="releases not-content">
+  {
+    releases(3).map(release => (
+      <li>
+        <a href={release.href}>
+          <span>
+            {release.version} · <time datetime={release.date}>{formatDate(release.date)}</time>
+          </span>
+          <strong>{release.title}</strong>
+        </a>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .releases {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0 0 0 1.25rem;
+    border-inline-start: 2px solid var(--sl-color-gray-5);
+    list-style: none;
+  }
+  .releases a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    text-decoration: none;
+  }
+  .releases span {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .releases strong {
+    color: var(--sl-color-white);
+  }
+  .releases a:hover strong {
+    color: var(--sl-color-text-accent);
+  }
+</style>

@@ -1,11 +1,12 @@
 ---
-// The home page hero: Starlight's title, tagline and buttons, plus the create command with a copy button, a
-// line with the version, licence, platforms and React Native version, and the feed on a phone (the offline
-// screenshot is in the feature rows below, so no screenshot shows twice). The versions come from the repo's
-// package.json at build time, so they match the latest release.
+// The home page hero: a link to the latest release, Starlight's title, tagline and buttons, the create command
+// with a copy button, a line of facts, and what the command prints. The versions come from the repo's
+// package.json and CHANGELOG.md at build time, so they match the latest release. The npm download count is
+// fetched at build time too, and left out if npm doesn't answer.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { LinkButton } from '@astrojs/starlight/components';
+import { releases } from '../changelog';
 
 const { data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero || {};
@@ -14,42 +15,72 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
 const pkg = JSON.parse(readFileSync(resolve(process.cwd(), '../package.json'), 'utf8'));
 const reactNative = pkg.dependencies['react-native'].split('.').slice(0, 2).join('.');
 const command = 'npx create-bareship MyApp';
+const [latest] = releases(1);
+
+// Downloads of the installer last month, rounded down to the hundred ("900+").
+let downloads: string | undefined;
+try {
+  const response = await fetch('https://api.npmjs.org/downloads/point/last-month/create-bareship', {
+    signal: AbortSignal.timeout(5000),
+  });
+  const count = (await response.json()).downloads;
+  if (typeof count === 'number' && count >= 100)
+    downloads = `${(Math.floor(count / 100) * 100).toLocaleString('en')}+`;
+} catch {
+  // Offline build, or npm is down: the facts line goes without it.
+}
 ---
 
 <div class="hero">
-  <div class="phone">
-    <img
-      src="/screenshots/ios/03-feed.jpg"
-      alt="The feed on iOS, with a liked post"
-      width="603"
-      height="1311"
-      loading="eager"
-      decoding="async"
-    />
+  {
+    latest && (
+      <a class="release not-content" href={latest.href}>
+        <strong>v{latest.version}</strong> {latest.title} →
+      </a>
+    )
+  }
+  {/* Starlight's skip link points at the page title's id, _top. */}
+  <h1 id="_top" data-page-title set:html={title} />
+  {tagline && <div class="tagline" set:html={tagline} />}
+  <div class="command not-content">
+    <code>{command}</code>
+    <button type="button" data-copy={command} aria-label="Copy the command">Copy</button>
   </div>
-  <div class="sl-flex stack">
-    <div class="sl-flex copy">
-      {/* Starlight's skip link points at the page title's id, _top. */}
-      <h1 id="_top" data-page-title set:html={title} />
-      {tagline && <div class="tagline" set:html={tagline} />}
-    </div>
-    <div class="command not-content">
-      <code>{command}</code>
-      <button type="button" data-copy={command} aria-label="Copy the command">Copy</button>
-    </div>
-    {
-      actions.length > 0 && (
-        <div class="sl-flex actions">
-          {actions.map(({ icon, link: href, text, variant }) => (
-            <LinkButton {href} {variant} icon={icon?.name}>
-              {text}
-            </LinkButton>
-          ))}
-        </div>
-      )
+  {
+    actions.length > 0 && (
+      <div class="sl-flex actions">
+        {actions.map(({ icon, link: href, text, variant }) => (
+          <LinkButton {href} {variant} icon={icon?.name}>
+            {text}
+          </LinkButton>
+        ))}
+      </div>
+    )
+  }
+  <p class="facts">
+    MIT · React Native {reactNative} · iOS 15.1+ and Android 7+{
+      downloads && ` · ${downloads} npm downloads last month`
     }
-    <p class="facts">v{pkg.version} · MIT · iOS and Android · React Native {reactNative}</p>
-  </div>
+  </p>
+  <figure class="terminal not-content" aria-label="What create-bareship prints">
+    <div class="bar" aria-hidden="true"><span></span><span></span><span></span></div>
+    <pre><span class="dim">$</span> npx create-bareship Acme --bundle-id com.acme.app
+<strong>Bareship v{pkg.version}</strong>
+
+Checking your tools
+  <span class="ok">✔</span> Node     24.19.0
+  <span class="ok">✔</span> pnpm     12.3.4
+  <span class="ok">✔</span> Java     21.0.11
+  <span class="ok">✔</span> Xcode    27.2
+<span class="dim">  … creates the app, installs everything, makes the first commit</span>
+
+<span class="ok">✔</span> <strong>Created Acme</strong> <span class="dim">(com.acme.app, from bareship@{pkg.version})</span>
+
+Next:
+  <span class="cmd">cd Acme</span>
+  <span class="cmd">pnpm ios</span>              <span class="dim"># a simulator (macOS)</span>
+  <span class="cmd">pnpm android</span>          <span class="dim"># start an emulator or plug in a phone first</span></pre>
+  </figure>
 </div>
 
 <script>
@@ -72,33 +103,38 @@ const command = 'npx create-bareship MyApp';
 
 <style>
   .hero {
-    display: grid;
-    grid-template-columns: 100%;
-    align-items: center;
-    gap: 1rem;
-    padding-bottom: 1rem;
-  }
-  .stack {
+    display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 1.5rem;
     text-align: center;
-    align-items: center;
+    padding-block: clamp(1.5rem, calc(0.5rem + 6vmin), 4.5rem) 1rem;
   }
-  .copy {
-    flex-direction: column;
-    gap: 1rem;
-    align-items: center;
+  .release {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
   }
-  .copy > * {
-    max-width: 50ch;
+  .release strong {
+    color: var(--sl-color-text-accent);
+  }
+  .release:hover {
+    border-color: var(--sl-color-accent);
   }
   h1 {
+    max-width: 22ch;
+    margin: 0;
     font-size: clamp(var(--sl-text-3xl), calc(0.25rem + 5vw), var(--sl-text-6xl));
     line-height: var(--sl-line-height-headings);
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     color: var(--sl-color-white);
   }
   .tagline {
+    max-width: 40rem;
     font-size: clamp(var(--sl-text-base), calc(0.0625rem + 2vw), var(--sl-text-xl));
     color: var(--sl-color-gray-2);
   }
@@ -127,6 +163,7 @@ const command = 'npx create-bareship MyApp';
   }
   .command button {
     flex: none;
+    min-height: 2.5rem;
     padding: 0.35rem 0.85rem;
     border: 1px solid var(--sl-color-gray-4);
     border-radius: 0.5rem;
@@ -149,40 +186,48 @@ const command = 'npx create-bareship MyApp';
     font-size: var(--sl-text-sm);
     color: var(--sl-color-gray-3);
   }
-  /* The feature rows with screenshots follow right after the hero, so on a phone the hero leaves the phone out. */
-  .phone {
-    display: none;
+  /* What the command prints, in a terminal window. Always dark, in both themes. */
+  .terminal {
+    width: min(100%, 46rem);
+    margin: 1.5rem 0 0;
+    border: 1px solid #2a333f;
+    border-radius: 0.9rem;
+    background: #0a0d12;
+    text-align: start;
+    overflow: hidden;
   }
-
-  @media (min-width: 50rem) {
-    .hero {
-      grid-template-columns: 7fr 4fr;
-      gap: 3%;
-      padding-block: clamp(2.5rem, calc(1rem + 8vmin), 6rem);
-    }
-    .stack,
-    .copy {
-      text-align: start;
-      align-items: flex-start;
-    }
-    .actions {
-      justify-content: flex-start;
-    }
-    .phone {
-      display: block;
-      order: 2;
-      justify-self: center;
-      width: min(100%, 17rem);
-      padding: 0.6rem;
-      border-radius: 2.4rem;
-      background: #0d1b22;
-      box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25);
-    }
-    .phone img {
-      display: block;
-      width: 100%;
-      height: auto;
-      border-radius: 1.9rem;
-    }
+  .bar {
+    display: flex;
+    gap: 0.45rem;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid #1e252e;
+  }
+  .bar span {
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: #3a434f;
+  }
+  .terminal pre {
+    margin: 0;
+    padding: 1.1rem 1.3rem 1.3rem;
+    overflow-x: auto;
+    font-family: var(--__sl-font-mono);
+    font-size: clamp(0.72rem, 2.6vw, 0.9rem);
+    line-height: 1.7;
+    color: #c4cdd6;
+    background: none;
+  }
+  .terminal strong {
+    color: #e6edf3;
+  }
+  .terminal .ok {
+    color: #3fb950;
+  }
+  .terminal .dim {
+    color: #7d8996;
+  }
+  .terminal .cmd {
+    color: #7cc8ea;
   }
 </style>

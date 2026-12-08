@@ -3,49 +3,57 @@ title: Offline-first React Native template
 description: 'Bareship is a production-ready, offline-first bare React Native template for teams and AI agents: offline writes, Keychain tokens, an enforced architecture, and it runs with no accounts.'
 template: splash
 hero:
-  title: A React Native template with the hard parts done
-  tagline: Bare React Native 0.87 with offline writes that survive a restart, tokens in the Keychain, an architecture the linter enforces, and rules your AI agent follows. It runs with no accounts.
+  title: 'Bareship: the bare React Native template with offline built in'
+  tagline: Writes that survive a restart, tokens in the Keychain, an architecture ESLint enforces, and rules your AI agent follows. It runs with no accounts.
   actions:
-    - text: Get started
+    - text: Create your first app
       link: /start-here/quick-start/
       icon: right-arrow
-    - text: Star on GitHub
-      link: https://github.com/psingh2907/bareship
-      icon: github
+    - text: Read the docs
+      link: /start-here/introduction/
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components';
+import { Card, CardGrid, LinkButton } from '@astrojs/starlight/components';
+// Built from src/content/docs/, so the site's components are two levels up.
+import Releases from '../../components/Releases.astro';
 
-<div class="differences">
-  <a href="/build/offline/">
-    <strong>Offline writes that wait</strong>
+## From one command to your first feature
+
+<div class="workflow">
+  <div>
+    <strong>1 · Create</strong>
     <span>
-      A like or an edit made offline is saved, survives a restart and is sent once when the phone
-      reconnects.
+      Checks your tools, sets the bundle id, installs everything and makes the first commit.
     </span>
-  </a>
-  <a href="/build/project-rules/">
-    <strong>Rules the linter enforces</strong>
+    <code>npx create-bareship Acme</code>
+  </div>
+  <div>
+    <strong>2 · Run</strong>
     <span>
-      Layers, feature boundaries, translations and accessibility are checked by ESLint, not by code
-      review.
+      Sign in with <code>demo@example.com</code> / <code>password123</code>. A mock backend inside
+      the app answers, so you need no accounts.
     </span>
-  </a>
-  <a href="/build/ai-agents/">
-    <strong>Built for AI agents</strong>
+    <code>pnpm android</code>
+  </div>
+  <div>
+    <strong>3 · Build</strong>
     <span>
-      AGENTS.md, skills and generators, so Claude Code, Cursor and Copilot write code that passes
-      the same checks.
+      Remove the demo, then generate a feature with its screen, API call, strings and tests.
     </span>
-  </a>
+    <code>pnpm gen feature orders</code>
+  </div>
 </div>
+
+Other ways to create the app, with the React Native CLI or GitHub's template, are in
+[Quick start](/start-here/quick-start/#or-step-by-step).
 
 ## See it in the app
 
 <div class="features">
   <div class="feature">
     <div class="feature-text">
+      <span class="problem">A like made in a tunnel shouldn't vanish</span>
       <h3>Offline writes that wait</h3>
       <p>
         Like a post with no signal and the like shows at once, marked "Waiting to sync", while a
@@ -67,6 +75,7 @@ import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components
   </div>
   <div class="feature">
     <div class="feature-text">
+      <span class="problem">Tokens don't belong in AsyncStorage</span>
       <h3>Sign in with email, Apple or Google</h3>
       <p>
         Tokens are kept in the iOS Keychain and Android Keystore. The Apple and Google buttons
@@ -96,6 +105,7 @@ import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components
   </div>
   <div class="feature">
     <div class="feature-text">
+      <span class="problem">Dark mode shouldn't mean restyling every screen</span>
       <h3>Light and dark, following the phone</h3>
       <p>
         Screens are styled with theme tokens, so the dark theme needs no extra work, and the app
@@ -116,6 +126,7 @@ import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components
   </div>
   <div class="feature">
     <div class="feature-text">
+      <span class="problem">Translating later means hunting for every string</span>
       <h3>English and Hindi, ready for right-to-left</h3>
       <p>
         Every string comes from a translation file, and dates, numbers and "last week" are formatted
@@ -137,6 +148,7 @@ import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components
   </div>
   <div class="feature">
     <div class="feature-text">
+      <span class="problem">Every app needs one, and nobody wants to build it</span>
       <h3>A settings screen that's already built</h3>
       <p>
         Theme, language, notifications, sign-out and account deletion are done. The screen also
@@ -158,6 +170,7 @@ import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components
   </div>
   <div class="feature">
     <div class="feature-text">
+      <span class="problem">Uploads fail on the networks people actually have</span>
       <h3>Photo uploads that work offline</h3>
       <p>
         Add a photo to a post and it shows at once with its progress. With no signal it waits, keeps
@@ -187,6 +200,7 @@ import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components
   </div>
   <div class="feature">
     <div class="feature-text">
+      <span class="problem">iOS asks for a permission only once</span>
       <h3>Permission prompts that explain first</h3>
       <p>
         Before the system asks, a sheet says why the app needs the permission, because iOS asks only
@@ -216,6 +230,7 @@ import { Card, CardGrid, LinkButton, Steps } from '@astrojs/starlight/components
   </div>
   <div class="feature">
     <div class="feature-text">
+      <span class="problem">First launch needs a welcome</span>
       <h3>Onboarding on first launch</h3>
       <p>
         Three swipeable screens with Skip, shown once before sign-in. Change the words in the
@@ -312,60 +327,35 @@ that explain first ([Permissions](/build/permissions/)), offline photo uploads
 ([Photo uploads](/build/uploads/)), and a supply-chain
 policy that refuses packages younger than 3 days ([Decision 0003](/reference/decisions/0003-package-manager-and-supply-chain/)).
 
-## Is this for you?
+## Which starting point fits?
 
-<CardGrid>
-  <Card title="A good fit if you" icon="approve-check-circle">
+<div class="compare">
 
-    - want to own `ios/` and `android/` and see every native change
-    - build an app that has to work offline and keep users' writes
-    - work in a team, or with AI agents, and want the rules checked
-    - want to start from working code and remove what you don't need
+| You want…                              | An Expo template       | A minimal bare template | Bareship                                         |
+| -------------------------------------- | ---------------------- | ----------------------- | ------------------------------------------------ |
+| Expo Go and a managed native side      | Yes                    | No                      | No; each native change lists its Expo equivalent |
+| To own and edit `ios/` and `android/`  | Through config plugins | Yes                     | Yes, every change marked                         |
+| Writes kept offline, across restarts   | Varies                 | You build it            | Built in, four patterns                          |
+| Tokens in the Keychain and Keystore    | Varies                 | You build it            | Built in                                         |
+| To run with no backend or accounts     | Varies                 | Nothing to run against  | A mock backend inside the app                    |
+| Rules AI agents follow and lint checks | Varies                 | No                      | AGENTS.md, skills and ESLint boundaries          |
 
-  </Card>
-  <Card title="Not a fit if you" icon="warning">
+</div>
 
-    - want Expo's managed workflow or Expo Go: start from an Expo template instead
-    - need a backend: this is the app side only, with a mock backend to build against
-    - want a UI kit: it has about 15 primitives, not a full component library
+Not a fit if you need a backend (this is the app side only) or a full UI kit (it has about 15 primitives).
+Each row is one of the eight questions in [How to choose a React Native template](/start-here/how-to-choose/).
 
-  </Card>
-</CardGrid>
+<div class="closing">
+<div>
 
-Comparing templates? [How to choose a React Native template](/start-here/how-to-choose/) lists eight questions
-to ask of any of them.
+## Recent releases
 
-## Get started
+<Releases />
 
-<Steps>
+[Full changelog](/reference/changelog/)
 
-1. Create the app. It checks your tools first, then installs everything and sets the bundle id
-   (other ways, with the React Native CLI or GitHub's template: [Quick start](/start-here/quick-start/#or-step-by-step)):
-
-   ```bash
-   npx create-bareship Acme
-   ```
-
-2. Start an emulator or simulator, then run the app (`pnpm ios` for iOS) and sign in with
-   `demo@example.com` / `password123`:
-
-   ```bash
-   cd Acme
-   pnpm android
-   ```
-
-3. When you start on your own screens, remove the demo and add your first feature:
-
-   ```bash
-   pnpm strip-examples
-   pnpm gen feature orders
-   ```
-
-</Steps>
-
-<LinkButton href="/start-here/introduction/" icon="right-arrow">
-  Read the introduction
-</LinkButton>
+</div>
+<div>
 
 ## Questions
 
@@ -417,6 +407,9 @@ changes you want.
 Nothing. It's open source under the MIT license.
 
 </details>
+
+</div>
+</div>
 
 <div class="star-box">
 
