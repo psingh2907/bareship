@@ -1,0 +1,52 @@
+# Tells Bing (and the other IndexNow search engines) which docs pages changed, once Vercel reports a
+# production deploy of the website as live. It reads the live sitemap and sends the pages whose <lastmod>
+# (written from git by website/scripts/sitemap-lastmod.mjs) is from the last two days. Run it by hand
+# with "all pages" to send every page, for example after changing the key.
+#
+# The key isn't a secret: IndexNow checks it against website/public/<key>.txt on the site. Not part of
+# an app made from the template (scripts/pack-template.ts leaves it out), and it does nothing outside
+# psingh2907/bareship.
+name: IndexNow
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Send every page in the sitemap, not only recently changed ones
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  submit:
+    name: Send changed pages to IndexNow
+    if: >-
+      github.repository == 'psingh2907/bareship' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.deployment_status.state == 'success' &&
+        github.event.deployment.environment == 'Production'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Send the pages
+        env:
+          SITE: bareship.praveensingh.co.in
+          KEY: c9aa6463be09088073cc6a6b20fdf585
+          ALL: ${{ inputs.all }}
+        run: |
+          since=$( [ "$ALL" = true ] && echo 0000-00-00 || date -u -d '2 days ago' +%F )
+          urls=$(curl -fsS "https://$SITE/sitemap-0.xml" \
+            | grep -oE '<loc>[^<]+</loc><lastmod>[0-9-]+' \
+            | sed -E 's#<loc>([^<]+)</loc><lastmod>(.*)#\2 \1#' \
+            | awk -v since="$since" '$1 >= since { print $2 }')
+          if [ -z "$urls" ]; then echo "No pages changed since $since"; exit 0; fi
+          echo "$urls"
+          printf '%s\n' $urls | jq -R . | jq -s --arg host "$SITE" --arg key "$KEY" \
+            '{host: $host, key: $key, keyLocation: "https://\($host)/\($key).txt", urlList: .}' > body.json
+          status=$(curl -sS -o response.txt -w '%{http_code}' -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' --data @body.json)
+          echo "IndexNow answered $status"; cat response.txt
+          # 200 and 202 mean accepted. 403: the key file isn't on the site. 422: a URL isn't on $SITE.
+          case "$status" in 200|202) ;; *) exit 1 ;; esac
