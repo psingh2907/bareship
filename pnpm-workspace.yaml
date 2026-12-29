@@ -35,6 +35,11 @@ allowBuilds:
 # peer). 3.x is the same plugin with ESLint 9 support.
 overrides:
   eslint-plugin-ft-flow: 3.0.11
+  # 2026-12-29, security fixes the parents pin away from. Remove each once its parent allows the fixed version
+  # (what's left open and why: docs/version-matrix.md, Security notes).
+  handlebars@4.7.9: 4.7.10 # eslint-plugin-boundaries
+  semver@7.8.5: 7.8.6 # dependency-cruiser
+  '@grpc/grpc-js@1.9.16': 1.13.6 # Firebase's JS SDK (Firestore), which the app doesn't bundle
 
 fetchTimeout: 300000
 fetchRetries: 5

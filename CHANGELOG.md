@@ -4,6 +4,20 @@ Notable changes to the template. Versions follow [Semantic Versioning](https://s
 the template own their copy of the code, so a new version reaches an app only when its authors apply the
 changes.
 
+## 0.5.1 (2026-12-29)
+
+Security updates.
+
+- axios 1.22.0 and zod 4.6.7 fix advisories in code that ships in the app. If your app came from an earlier
+  version, update these two first: `pnpm add axios@1.22.0 zod@4.6.7`.
+- pnpm 12.31.0 (the pinned version) fixes a critical advisory: a dependency could write files outside pnpm's
+  store. If your installed pnpm is 12.0 to 12.3, update it: those versions can't switch to the pinned one in
+  this project. `create-bareship` works around it for new apps.
+- The first `pnpm check` in a new app could fail on a slower computer, because the full-app tests hit Jest's
+  5-second limit while compiling. The limit is now 20 seconds.
+- Indirect packages and Ruby gems updated, among them websocket-driver, cross-spawn, handlebars, ws and
+  addressable. What stays open, and why, is in the [version matrix](docs/version-matrix.md#security-notes).
+
 ## 0.5.0 (2026-11-25)
 
 Photo uploads that work offline, `pnpm gen upload` to add one to your own screens, and a fix for queued

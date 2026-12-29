@@ -10,7 +10,7 @@ Checked on 2026-10-10. Update this file whenever a native dependency is added or
 | React | 19.2.3 (exact, must match RN's renderer) | template |
 | @react-native-community/cli | 20.2.0 | template; also pinned as `RN_CLI` in `packages/create-bareship`, which runs its `init`: upgrade both together |
 | Node | ≥ 22.11 (`.nvmrc`: 24) | template `engines` |
-| pnpm | 12.3.4 (`packageManager`), policy needs ≥ 11 | ADR 0003 |
+| pnpm | 12.31.0 (`packageManager`), policy needs ≥ 11. An installed pnpm 12.0 to 12.3 can't switch to the pinned version with `nodeLinker: hoisted` ([pnpm#14595](https://github.com/pnpm/pnpm/issues/14595)): update it. `create-bareship` works around it | ADR 0003 |
 | TypeScript | 6.0 | template |
 | Gradle / AGP / Kotlin | 9.4.1 / 9 / 2.2.0 | template |
 | Android SDK | compile 37, target 36, min 24; build-tools 37.0.0 | template |
@@ -60,15 +60,14 @@ needs a real `GoogleService-Info.plist` (made conditional in Phase 3). See docs/
 | @react-native-google-signin/google-signin | 17.0.0 | Sign in with Google (0020) | ✓ | ✓ | Added 2026-11-13; its `GoogleSigninButton` isn't used (the app draws Google's current button); iOS simulator and Android debug builds pass. iOS pulls GoogleSignIn 10.1.0, AppAuth 3, GTMAppAuth 6. Android uses Google's deprecated legacy Sign-In API (the paid "Universal" version uses Credential Manager) | <!-- @social -->
 | @invertase/react-native-apple-authentication | 2.5.1 | Sign in with Apple (0020) | ✓ | ✓ | Added 2026-11-13; old native-module API, runs through the New Architecture interop layer. Last release 2026-03; a local Swift module is the fallback | <!-- @social -->
 | @react-native-community/netinfo | 12.0.1 | Offline (0006) | ✓ | ✓ | |
-| react-native-permissions | 5.6.2 | Permissions | ✓ | ✓ | |
 | react-native-device-info | 15.0.2 | Force update | ✓ | ✓ | |
 | react-native-keyboard-controller | 1.22.6 | Forms (0009) | ✓ | ✓ | |
 | @op-engineering/op-sqlite + drizzle-orm | 18.2.5 / 0.45 | Offline DB module (0006, opt-in) | ✓ | not yet | Checked when the module is built |
 
 ## Dev tooling notes
 
-- **MSW 2.15** (not 3). MSW 3 removed `msw/native`; its docs point to `@msw/react-native`, which isn't published
-  on npm yet (404 on 2026-10-10). Move to it when it ships. Jest maps `msw/node` explicitly because the RN preset
+- **MSW 2.15** (not 3). MSW 3 removed `msw/native` for `@msw/react-native`, which is now on npm (0.1.1,
+  2026-11-26) but not tried here yet. Jest maps `msw/node` explicitly because the RN preset
   resolves the `react-native` export condition, under which `msw/node` is null.
   In the app, mocks run through an axios adapter calling MSW's `getResponse()` (`src/mocks/native.ts`), not
   `msw/native`'s `setupServer`: its XHR interceptor needs browser globals Hermes lacks and broke on RN's XHR.
@@ -94,3 +93,16 @@ needs a real `GoogleService-Info.plist` (made conditional in Phase 3). See docs/
   ESLint 9.
 - **React Native Testing Library 14** uses `test-renderer` (not `react-test-renderer`). `test-renderer` is pinned to
   `~1.2.0` because 1.3 needs React 19.3.
+
+## Security notes
+
+Checked on 2026-12-29 with `pnpm audit` and Dependabot. Fixed versions the parents pin away from are set in
+`overrides` (`pnpm-workspace.yaml`). These advisories stay open, because the fix is a new major version the
+parent doesn't support:
+
+| Package | Comes from | Why it can wait |
+| --- | --- | --- |
+| domutils, css-what | css-select, from react-native-svg and node-html-parser (bootsplash's generator) | react-native-svg uses it only in `react-native-svg/css` (CSS inside SVG strings), which the app doesn't import. Don't render SVG or CSS from untrusted sources with it |
+| glob, minimatch | babel-plugin-module-resolver, `@expo/config-plugins`, typescript-eslint | Build and lint tools, with patterns from this repository |
+| uuid | xcode, from `@expo/config-plugins` | Build tool; the affected `buf` argument isn't something the app passes |
+| activesupport (Ruby) | CocoaPods, which needs a version below 8 | Runs only during `pod install` and fastlane. Goes away with CocoaPods |
