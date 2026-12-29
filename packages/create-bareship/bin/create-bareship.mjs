@@ -367,6 +367,21 @@ function run(step, index, total) {
   if (step.quiet) console.log(`  ${green('✔')} Done`);
 }
 
+/**
+ * pnpm 12.0 to 12.3 can't download the version the app pins when the app uses `nodeLinker: hoisted`
+ * (pnpm/pnpm#14595). Downloading it once with the default linker puts it in pnpm's store, and every later
+ * command in the app finds it there. Newer versions and Corepack just print the version. If this fails, the
+ * install that follows shows the error.
+ */
+function fetchPinnedPnpm(appDir) {
+  spawnSync('pnpm', ['--version'], {
+    cwd: appDir,
+    stdio: 'ignore',
+    shell: IS_WINDOWS,
+    env: { ...childEnv(), PNPM_CONFIG_NODE_LINKER: 'isolated' },
+  });
+}
+
 /** A git repository with one commit, unless the app is inside one already. Husky needs it before install. */
 function gitInit(appDir) {
   if (probe('git', ['--version']) === undefined) return false;
@@ -443,6 +458,7 @@ async function main() {
   const appDir = resolve(answers.name);
   run(steps[0], 1, steps.length);
   const ownRepo = gitInit(appDir);
+  fetchPinnedPnpm(appDir);
   steps.slice(1).forEach((step, i) => run(step, i + 2, steps.length));
   const committed = ownRepo ? gitCommit(appDir) : undefined;
   printNextSteps(answers, { committed, skipPods });

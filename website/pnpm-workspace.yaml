@@ -13,3 +13,7 @@ allowBuilds:
   # Platform binaries arrive as optional dependencies; no postinstall needed.
   esbuild: false
   sharp: false
+
+# 2026-12-29: sharp pins a semver with a security advisory. Remove once sharp allows the fixed version.
+overrides:
+  semver@7.8.5: 7.8.6

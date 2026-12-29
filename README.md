@@ -73,7 +73,7 @@ write queue, Keychain token storage, enforced architecture, optional Firebase an
 run it, or install it on a phone: the dev build serves sample data from a mock backend inside the app. You
 add each service when you need it ([going live](docs/going-live.md)).
 
-> **Status: 0.5.0, on npm and as a GitHub template.** `npx create-bareship` creates an app in one command. An
+> **Status: 0.5.1, on npm and as a GitHub template.** `npx create-bareship` creates an app in one command. An
 > app made from the npm package builds and runs on iOS and Android, and the fastlane release builds pass on
 > both. CI checks every pull request. Next: proving the native CI builds. See the [roadmap](#roadmap) and
 > [known limitations](#known-limitations).
@@ -96,7 +96,7 @@ add each service when you need it ([going live](docs/going-live.md)).
 Requirements:
 
 - Node ≥ 22.11 (`.nvmrc` pins 24)
-- pnpm 12 (`corepack enable` picks up the pinned version)
+- pnpm 12.4 or later, or 11 (`corepack enable` picks up the pinned version; pnpm 12.0 to 12.3 can't switch to it)
 - Ruby 3.2.2 (`.ruby-version`) with Bundler, Java 21
 - iOS: macOS with Xcode 27
 - Android: Android Studio with SDK 37 and NDK 27.1

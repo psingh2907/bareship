@@ -4,7 +4,7 @@
   "private": true,
   "description": "Website and docs for Bareship (Astro Starlight).",
   "type": "module",
-  "packageManager": "pnpm@12.3.4",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "sync": "node scripts/sync-docs.mjs",
     "dev": "node scripts/sync-docs.mjs --dev",
@@ -14,9 +14,9 @@
     "check-links": "node scripts/check-links.mjs"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "7.3.2",
-    "@astrojs/starlight": "0.42.6",
-    "astro": "7.3.8",
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/starlight": "0.42.11",
+    "astro": "7.4.14",
     "sharp": "0.35.5"
   }
 }

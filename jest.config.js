@@ -1,6 +1,9 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: '@react-native/jest-preset',
+  // A new app's first run has a cold cache, so the full-app tests compile everything inside their own time
+  // limit. Jest's default 5 seconds isn't enough for that on a laptop.
+  testTimeout: 20000,
   // Reanimated 4 / worklets ship a resolver that swaps native-only modules for their JS versions.
   resolver: 'react-native-reanimated/jest/resolver',
   setupFiles: [
